@@ -20,32 +20,37 @@
     background: #2a2a2a;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     padding: 0 12px;
     z-index: 10;
     border-bottom: 1px solid #444;
   }
-  #toolbar button, #toolbar label {
+  #toolbar button, #toolbar > label {
     cursor: pointer;
     background: #4a7aff;
     padding: 6px 14px;
     border-radius: 4px;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
     border: none;
     color: #eee;
+    white-space: nowrap;
   }
-  #toolbar button:hover, #toolbar label:hover { background: #5a8aff; }
+  #toolbar button:hover, #toolbar > label:hover { background: #5a8aff; }
   #toolbar button.active { background: #ff6a4a; }
   #toolbar button.active:hover { background: #ff7a5a; }
+  .tool-sep {
+    width: 1px;
+    height: 24px;
+    background: #555;
+    flex-shrink: 0;
+  }
   #fileInput { display: none; }
   #channel-toggles {
     display: flex;
     gap: 6px;
     align-items: center;
-    margin-left: 8px;
-    border-left: 1px solid #555;
-    padding-left: 10px;
+    margin-left: 4px;
   }
   #channel-toggles label {
     background: none;
@@ -64,13 +69,10 @@
     accent-color: var(--ch-color);
   }
   #zoomInfo {
-    font-size: 13px;
+    font-size: 12px;
     color: #aaa;
     margin-left: auto;
-  }
-  #help {
-    font-size: 12px;
-    color: #777;
+    white-space: nowrap;
   }
   #canvas-container {
     position: absolute;
@@ -79,19 +81,134 @@
     cursor: grab;
   }
   #canvas-container.dragging { cursor: grabbing; }
+  #canvas-container.tool-move { cursor: move; }
+  #canvas-container.tool-rotate { cursor: crosshair; }
+  #canvas-container.tool-line { cursor: crosshair; }
   canvas {
     position: absolute;
     top: 0; left: 0;
     image-rendering: pixelated;
   }
+  #shortcuts {
+    position: fixed;
+    bottom: 12px;
+    right: 12px;
+    background: rgba(0,0,0,0.75);
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-family: monospace;
+    color: #bbb;
+    z-index: 10;
+    line-height: 1.8;
+    pointer-events: none;
+    user-select: none;
+  }
+  #shortcuts .key {
+    display: inline-block;
+    background: #444;
+    color: #eee;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: bold;
+    min-width: 20px;
+    text-align: center;
+    margin-right: 4px;
+  }
+  #shortcuts .active-tool {
+    color: #ff6a4a;
+  }
+  #strobe-panel {
+    position: fixed;
+    bottom: 12px;
+    left: 12px;
+    background: rgba(0,0,0,0.8);
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-family: monospace;
+    color: #bbb;
+    z-index: 10;
+    min-width: 220px;
+  }
+  #strobe-panel .strobe-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  #strobe-panel .strobe-title button {
+    background: #4a7aff;
+    border: none;
+    color: #eee;
+    padding: 4px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  #strobe-panel .strobe-title button:hover { background: #5a8aff; }
+  #strobe-panel .strobe-title button.active { background: #ff6a4a; }
+  #strobe-panel .strobe-title button.active:hover { background: #ff7a5a; }
+  #strobe-panel .strobe-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  #strobe-panel input[type="range"] {
+    flex: 1;
+    height: 14px;
+    cursor: pointer;
+    accent-color: #ff6a4a;
+    min-width: 60px;
+  }
+  #strobe-panel input[type="number"] {
+    width: 68px;
+    background: #333;
+    border: 1px solid #555;
+    border-radius: 3px;
+    color: #eee;
+    padding: 2px 4px;
+    font-family: monospace;
+    font-size: 12px;
+    text-align: right;
+    flex-shrink: 0;
+    -moz-appearance: textfield;
+  }
+  #strobe-panel input[type="number"]::-webkit-inner-spin-button,
+  #strobe-panel input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  #strobe-panel .unit {
+    color: #777;
+    flex-shrink: 0;
+  }
+  #strobe-indicator {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #555;
+    margin-left: auto;
+  }
+  #strobe-indicator.on { background: #ff6a4a; }
 </style>
 </head>
 <body>
 
 <div id="toolbar">
   <label><input type="file" id="fileInput" accept="image/*">Open Image</label>
-  <button id="lineBtn">Line Tool</button>
+  <div class="tool-sep"></div>
+  <button id="panBtn" class="active">Pan</button>
+  <button id="moveBtn">Move</button>
+  <button id="rotateBtn">Rotate</button>
+  <button id="lineBtn">Line</button>
   <button id="clearLineBtn">Clear Line</button>
+  <div class="tool-sep"></div>
   <div id="channel-toggles">
     <label style="--ch-color:#ff4444; color:#ff6666"><input type="checkbox" id="chR" checked>R</label>
     <label style="--ch-color:#44ff44; color:#66ff66"><input type="checkbox" id="chG" checked>G</label>
@@ -101,11 +218,34 @@
     <label style="--ch-color:#ffffff; color:#cccccc"><input type="checkbox" id="chV">V</label>
   </div>
   <span id="zoomInfo">No image loaded</span>
-  <span id="help">Scroll to zoom &middot; Drag to pan &middot; Line Tool: click two points</span>
 </div>
 
 <div id="canvas-container">
   <canvas id="canvas"></canvas>
+</div>
+
+<div id="strobe-panel">
+  <div class="strobe-title">
+    <button id="strobeToggle">Strobe</button>
+    <span style="color:#777">Color Strip</span>
+    <span id="strobe-indicator"></span>
+  </div>
+  <div class="strobe-row">
+    <input type="number" id="strobeMinInput" min="0" max="99999" step="any" value="0.100">
+    <span class="unit">s</span>
+    <input type="range" id="strobeSlider" min="0" max="10" step="0.001" value="0.3">
+    <input type="number" id="strobeMaxInput" min="0" max="99999" step="any" value="0.500">
+    <span class="unit">s</span>
+  </div>
+</div>
+
+<div id="shortcuts">
+  <div id="sc-pan"><span class="key">H</span> Pan</div>
+  <div id="sc-move"><span class="key">V</span> Move</div>
+  <div id="sc-rotate"><span class="key">R</span> Rotate</div>
+  <div id="sc-line"><span class="key">L</span> Line Tool</div>
+  <div><span class="key">Esc</span> Cancel / Pan</div>
+  <div><span class="key">Scroll</span> Zoom</div>
 </div>
 
 <script>
@@ -114,6 +254,9 @@ const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 const fileInput = document.getElementById('fileInput');
 const zoomInfo = document.getElementById('zoomInfo');
+const panBtn = document.getElementById('panBtn');
+const moveBtn = document.getElementById('moveBtn');
+const rotateBtn = document.getElementById('rotateBtn');
 const lineBtn = document.getElementById('lineBtn');
 const clearLineBtn = document.getElementById('clearLineBtn');
 const chR = document.getElementById('chR');
@@ -123,7 +266,6 @@ const chH = document.getElementById('chH');
 const chS = document.getElementById('chS');
 const chV = document.getElementById('chV');
 
-// Re-render when any channel checkbox changes
 for (const cb of [chR, chG, chB, chH, chS, chV]) {
   cb.addEventListener('change', () => render());
 }
@@ -135,37 +277,174 @@ let imgW = 0, imgH = 0;
 // View state
 let zoom = 1;
 let panX = 0, panY = 0;
+let imgRotation = 0; // radians
+
+// Tool state: 'pan', 'move', 'rotate', 'line'
+let tool = 'pan';
 
 // Drag state
 let dragging = false;
 let dragStartX = 0, dragStartY = 0;
 let panStartX = 0, panStartY = 0;
+let rotStartAngle = 0;   // angle of mouse at drag start
+let rotStartImg = 0;     // imgRotation at drag start
+let gizmoDragAxis = null; // 'x', 'y', or null (free move)
 
 // Line tool state
-let lineMode = false;
-// lineP0, lineP1 are in image-pixel coordinates (fractional ok)
-let lineP0 = null; // {x, y}
+let lineP0 = null;
 let lineP1 = null;
-let linePreview = null; // live endpoint while placing second point
+let linePreview = null;
+let lineDragNode = null; // 'p0' or 'p1' when dragging an endpoint
+const LINE_NODE_HIT_R = 8; // screen-px hit radius for line endpoints
 
-// Graph height in pixels on screen
 const GRAPH_HEIGHT = 120;
+const GIZMO_DEFAULT_LEN = 60;
+const GIZMO_HANDLE_R = 7;    // draggable handle circle radius
+const GIZMO_SHAFT_HIT = 10;  // hit distance from shaft line
+const ROTATE_RING_R = 50;
 
-// --- Toolbar ---
-lineBtn.addEventListener('click', () => {
-  lineMode = !lineMode;
-  lineBtn.classList.toggle('active', lineMode);
-  if (lineMode) {
+// Gizmo arrow endpoints as offsets from image center (screen px)
+let gizmoXEnd = { x: GIZMO_DEFAULT_LEN, y: 0 };
+let gizmoYEnd = { x: 0, y: GIZMO_DEFAULT_LEN };
+let gizmoDragHandle = null; // 'x' or 'y' when dragging an arrowhead to reposition
+
+// Strobe state
+let strobeActive = false;
+let strobeVisible = true;
+let strobeLastFlip = 0;
+let strobeCurrentInterval = 0;
+let strobeMinTime = 0.1;
+let strobeMaxTime = 0.5;
+let strobeAnimId = null;
+
+const strobeToggleBtn = document.getElementById('strobeToggle');
+const strobeIndicator = document.getElementById('strobe-indicator');
+const strobeSlider = document.getElementById('strobeSlider');
+const strobeMinInput = document.getElementById('strobeMinInput');
+const strobeMaxInput = document.getElementById('strobeMaxInput');
+
+function pickStrobeInterval() {
+  const lo = Math.min(strobeMinTime, strobeMaxTime);
+  const hi = Math.max(strobeMinTime, strobeMaxTime);
+  // Slider value interpolates between min and max
+  return (lo + Math.random() * (hi - lo)) * 1000;
+}
+
+function updateSliderRange() {
+  const lo = Math.min(strobeMinTime, strobeMaxTime);
+  const hi = Math.max(strobeMinTime, strobeMaxTime);
+  strobeSlider.min = lo;
+  strobeSlider.max = hi;
+  // Clamp current value
+  const v = parseFloat(strobeSlider.value);
+  if (v < lo) strobeSlider.value = lo;
+  if (v > hi) strobeSlider.value = hi;
+}
+
+function strobeLoop(ts) {
+  if (!strobeActive) return;
+  if (ts - strobeLastFlip >= strobeCurrentInterval) {
+    strobeVisible = !strobeVisible;
+    strobeLastFlip = ts;
+    strobeCurrentInterval = pickStrobeInterval();
+    strobeIndicator.classList.toggle('on', strobeVisible);
+    render();
+  }
+  strobeAnimId = requestAnimationFrame(strobeLoop);
+}
+
+function startStrobe() {
+  strobeActive = true;
+  strobeVisible = true;
+  strobeLastFlip = performance.now();
+  strobeCurrentInterval = pickStrobeInterval();
+  strobeToggleBtn.classList.add('active');
+  strobeIndicator.classList.add('on');
+  strobeAnimId = requestAnimationFrame(strobeLoop);
+}
+
+function stopStrobe() {
+  strobeActive = false;
+  strobeVisible = true;
+  strobeToggleBtn.classList.remove('active');
+  strobeIndicator.classList.remove('on');
+  if (strobeAnimId) cancelAnimationFrame(strobeAnimId);
+  strobeAnimId = null;
+  render();
+}
+
+strobeToggleBtn.addEventListener('click', () => {
+  if (strobeActive) stopStrobe();
+  else startStrobe();
+});
+
+// The slider scrubs between min and max. Dragging it sets the fixed strobe interval.
+strobeSlider.addEventListener('input', () => {
+  const v = parseFloat(strobeSlider.value);
+  // When slider is used, set both min and max to slider value for a fixed rate
+  // (user can widen the range again via the number inputs)
+  strobeMinTime = v;
+  strobeMaxTime = v;
+  strobeMinInput.value = v.toFixed(3);
+  strobeMaxInput.value = v.toFixed(3);
+});
+
+strobeMinInput.addEventListener('input', () => {
+  const v = parseFloat(strobeMinInput.value);
+  if (!isNaN(v) && v >= 0) {
+    strobeMinTime = v;
+    updateSliderRange();
+  }
+});
+
+strobeMaxInput.addEventListener('input', () => {
+  const v = parseFloat(strobeMaxInput.value);
+  if (!isNaN(v) && v >= 0) {
+    strobeMaxTime = v;
+    updateSliderRange();
+  }
+});
+
+updateSliderRange();
+
+// --- Tool switching ---
+const toolButtons = { pan: panBtn, move: moveBtn, rotate: rotateBtn, line: lineBtn };
+const toolCursors = { pan: 'grab', move: 'move', rotate: 'crosshair', line: 'crosshair' };
+const shortcutRows = {
+  pan: document.getElementById('sc-pan'),
+  move: document.getElementById('sc-move'),
+  rotate: document.getElementById('sc-rotate'),
+  line: document.getElementById('sc-line'),
+};
+
+function setTool(t) {
+  // Leaving line mode
+  if (tool === 'line' && t !== 'line') {
+    linePreview = null;
+  }
+  tool = t;
+  for (const [k, btn] of Object.entries(toolButtons)) {
+    btn.classList.toggle('active', k === t);
+  }
+  container.className = '';
+  container.classList.add('tool-' + t);
+  container.style.cursor = toolCursors[t];
+  // Highlight active shortcut
+  for (const [k, row] of Object.entries(shortcutRows)) {
+    row.classList.toggle('active-tool', k === t);
+  }
+  if (t === 'line') {
     lineP0 = null;
     lineP1 = null;
     linePreview = null;
-    container.style.cursor = 'crosshair';
-  } else {
-    container.style.cursor = 'grab';
   }
   render();
-});
+}
 
+panBtn.addEventListener('click', () => setTool('pan'));
+moveBtn.addEventListener('click', () => setTool('move'));
+rotateBtn.addEventListener('click', () => setTool('rotate'));
+lineBtn.addEventListener('click', () => setTool('line'));
 clearLineBtn.addEventListener('click', () => {
   lineP0 = null;
   lineP1 = null;
@@ -173,12 +452,11 @@ clearLineBtn.addEventListener('click', () => {
   render();
 });
 
-// Compute max zoom: shortest screen side / 10 pixels per image pixel
+// --- Zoom ---
 function maxZoom() {
   const shortest = Math.min(container.clientWidth, container.clientHeight);
   return shortest / 10;
 }
-
 function minZoom() {
   if (!img) return 0.1;
   const fw = container.clientWidth / imgW;
@@ -186,19 +464,39 @@ function minZoom() {
   return Math.min(fw, fh) * 0.5;
 }
 
-// Convert screen coords to image-pixel coords
-function screenToImage(sx, sy) {
+// --- Coordinate transforms (account for rotation around image center) ---
+function imgCenter() {
   return {
-    x: (sx - panX) / zoom,
-    y: (sy - panY) / zoom
+    sx: panX + imgW * zoom / 2,
+    sy: panY + imgH * zoom / 2
   };
 }
 
-// Convert image-pixel coords to screen coords
 function imageToScreen(ix, iy) {
+  const c = imgCenter();
+  const sx = panX + ix * zoom;
+  const sy = panY + iy * zoom;
+  const dx = sx - c.sx;
+  const dy = sy - c.sy;
+  const cos_r = Math.cos(imgRotation);
+  const sin_r = Math.sin(imgRotation);
   return {
-    x: panX + ix * zoom,
-    y: panY + iy * zoom
+    x: c.sx + dx * cos_r - dy * sin_r,
+    y: c.sy + dx * sin_r + dy * cos_r
+  };
+}
+
+function screenToImage(sx, sy) {
+  const c = imgCenter();
+  const dx = sx - c.sx;
+  const dy = sy - c.sy;
+  const cos_r = Math.cos(-imgRotation);
+  const sin_r = Math.sin(-imgRotation);
+  const ux = dx * cos_r - dy * sin_r;
+  const uy = dx * sin_r + dy * cos_r;
+  return {
+    x: (c.sx + ux - panX) / zoom,
+    y: (c.sy + uy - panY) / zoom
   };
 }
 
@@ -221,10 +519,10 @@ fileInput.addEventListener('change', e => {
       tctx.drawImage(img, 0, 0);
       imageData = tctx.getImageData(0, 0, imgW, imgH).data;
 
-      // Reset line
       lineP0 = null;
       lineP1 = null;
       linePreview = null;
+      imgRotation = 0;
 
       const fw = container.clientWidth / imgW;
       const fh = container.clientHeight / imgH;
@@ -249,10 +547,17 @@ function render() {
   canvas.height = ch;
 
   ctx.clearRect(0, 0, cw, ch);
-  ctx.save();
 
+  // Background
   ctx.fillStyle = '#1a1a1a';
   ctx.fillRect(0, 0, cw, ch);
+
+  // Apply rotation transform for image-space drawing
+  const c = imgCenter();
+  ctx.save();
+  ctx.translate(c.sx, c.sy);
+  ctx.rotate(imgRotation);
+  ctx.translate(-c.sx, -c.sy);
 
   drawCheckerboard(cw, ch);
 
@@ -266,13 +571,15 @@ function render() {
     drawGrid(cw, ch);
   }
 
+  ctx.restore();
+  // Everything below draws in screen space using imageToScreen
+
   // Draw line + graph overlay
   const endPt = lineP1 || linePreview;
   if (lineP0 && endPt) {
     drawLineOverlay(lineP0, endPt);
     drawChannelGraph(lineP0, endPt);
   } else if (lineP0 && !endPt) {
-    // Draw start point marker
     const s = imageToScreen(lineP0.x, lineP0.y);
     ctx.beginPath();
     ctx.arc(s.x, s.y, 5, 0, Math.PI * 2);
@@ -283,17 +590,129 @@ function render() {
     ctx.stroke();
   }
 
-  ctx.restore();
+  // Draw gizmos
+  if (tool === 'move') drawMoveGizmo();
+  if (tool === 'rotate') drawRotateGizmo();
 
-  zoomInfo.textContent = `${imgW}\u00d7${imgH} | Zoom: ${zoom.toFixed(1)}x (${(zoom * 100).toFixed(0)}%) | Pixel size: ${zoom.toFixed(1)}px`;
+  // Status bar
+  const deg = (imgRotation * 180 / Math.PI) % 360;
+  zoomInfo.textContent = `${imgW}\u00d7${imgH} | Zoom: ${zoom.toFixed(1)}x | Rot: ${deg.toFixed(1)}\u00b0`;
 }
 
+// --- Move gizmo: two adjustable arrows from image center ---
+function drawGizmoArrow(cx, cy, end, color, highlightColor, active, label) {
+  const ex = cx + end.x;
+  const ey = cy + end.y;
+  const len = Math.sqrt(end.x * end.x + end.y * end.y);
+  if (len < 1) return;
+  const dx = end.x / len;
+  const dy = end.y / len;
+  const headLen = 12;
+  const headW = 6;
+
+  // Shaft
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(ex, ey);
+  ctx.strokeStyle = active ? highlightColor : color;
+  ctx.lineWidth = active ? 3.5 : 2.5;
+  ctx.stroke();
+
+  // Arrowhead
+  const perpX = -dy;
+  const perpY = dx;
+  ctx.beginPath();
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - dx * headLen + perpX * headW, ey - dy * headLen + perpY * headW);
+  ctx.lineTo(ex - dx * headLen - perpX * headW, ey - dy * headLen - perpY * headW);
+  ctx.closePath();
+  ctx.fillStyle = active ? highlightColor : color;
+  ctx.fill();
+
+  // Draggable handle circle at endpoint
+  ctx.beginPath();
+  ctx.arc(ex, ey, GIZMO_HANDLE_R, 0, Math.PI * 2);
+  ctx.fillStyle = active ? highlightColor : color;
+  ctx.fill();
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Label
+  ctx.font = 'bold 11px monospace';
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, ex + dx * 14, ey + dy * 14);
+}
+
+function drawMoveGizmo() {
+  const c = imgCenter();
+  const cx = c.sx;
+  const cy = c.sy;
+
+  drawGizmoArrow(cx, cy, gizmoXEnd, '#ff4444', '#ff8888',
+    gizmoDragAxis === 'x' || gizmoDragHandle === 'x', 'X');
+  drawGizmoArrow(cx, cy, gizmoYEnd, '#44ff44', '#88ff88',
+    gizmoDragAxis === 'y' || gizmoDragHandle === 'y', 'Y');
+
+  // Center dot
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+// --- Rotate gizmo: ring around image center ---
+function drawRotateGizmo() {
+  const c = imgCenter();
+  const cx = c.sx;
+  const cy = c.sy;
+  const r = ROTATE_RING_R;
+
+  // Ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,180,0,0.6)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Handle at current rotation angle
+  const hx = cx + Math.cos(imgRotation) * r;
+  const hy = cy + Math.sin(imgRotation) * r;
+  ctx.beginPath();
+  ctx.arc(hx, hy, 7, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffaa00';
+  ctx.fill();
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Angle readout
+  const deg = ((imgRotation * 180 / Math.PI) % 360 + 360) % 360;
+  ctx.font = 'bold 12px monospace';
+  ctx.fillStyle = '#ffaa00';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(deg.toFixed(1) + '\u00b0', cx, cy);
+
+  // Center dot
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+}
+
+// --- Checkerboard, grid, labels (drawn in rotated canvas space) ---
 function drawCheckerboard(cw, ch) {
   const checkSize = 8;
   const x0 = Math.max(0, Math.floor(panX));
   const y0 = Math.max(0, Math.floor(panY));
-  const x1 = Math.min(cw, Math.ceil(panX + imgW * zoom));
-  const y1 = Math.min(ch, Math.ceil(panY + imgH * zoom));
+  const x1 = Math.min(cw * 2, Math.ceil(panX + imgW * zoom));
+  const y1 = Math.min(ch * 2, Math.ceil(panY + imgH * zoom));
 
   for (let y = y0; y < y1; y += checkSize) {
     for (let x = x0; x < x1; x += checkSize) {
@@ -314,7 +733,6 @@ function drawGrid(cw, ch) {
   ctx.strokeStyle = 'rgba(255,255,255,0.2)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-
   for (let c = startCol; c <= endCol; c++) {
     const x = Math.round(panX + c * zoom) + 0.5;
     ctx.moveTo(x, panY + startRow * zoom);
@@ -337,11 +755,9 @@ function drawRGBLabels(cw, ch) {
   const cellW = zoom;
   const cellH = zoom;
   const fontSize = Math.max(6, Math.min(cellH / 4, cellW / 4));
-
   ctx.font = `bold ${fontSize}px monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-
   const lineH = cellH / 4;
 
   for (let r = startRow; r < endRow; r++) {
@@ -350,13 +766,10 @@ function drawRGBLabels(cw, ch) {
       const red = imageData[idx];
       const green = imageData[idx + 1];
       const blue = imageData[idx + 2];
-
       const cx = panX + c * zoom + cellW / 2;
       const cy = panY + r * zoom;
-
       const lum = 0.299 * red + 0.587 * green + 0.114 * blue;
       const shadow = lum > 128 ? 'rgba(0,0,0,0.7)' : 'rgba(255,255,255,0.7)';
-
       drawChannelText(cx, cy + lineH * 1, red, '#ff6666', shadow);
       drawChannelText(cx, cy + lineH * 2, green, '#66ff66', shadow);
       drawChannelText(cx, cy + lineH * 3, blue, '#6688ff', shadow);
@@ -371,12 +784,10 @@ function drawChannelText(x, y, value, color, shadowColor) {
   ctx.fillText(value, x, y);
 }
 
-// --- Line overlay: the line itself ---
+// --- Line overlay ---
 function drawLineOverlay(p0, p1) {
   const s0 = imageToScreen(p0.x, p0.y);
   const s1 = imageToScreen(p1.x, p1.y);
-
-  // Draw the line
   ctx.beginPath();
   ctx.moveTo(s0.x, s0.y);
   ctx.lineTo(s1.x, s1.y);
@@ -384,20 +795,37 @@ function drawLineOverlay(p0, p1) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Endpoints
-  for (const s of [s0, s1]) {
+  const nodes = [
+    { s: s0, id: 'p0' },
+    { s: s1, id: 'p1' }
+  ];
+  for (const n of nodes) {
+    const active = lineDragNode === n.id || lineHoverNode === n.id;
+    const r = active ? 7 : 5;
     ctx.beginPath();
-    ctx.arc(s.x, s.y, 5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,0,0.8)';
+    ctx.arc(n.s.x, n.s.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = active ? 'rgba(255,255,100,1)' : 'rgba(255,255,0,0.8)';
     ctx.fill();
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = active ? '#fff' : '#000';
+    ctx.lineWidth = active ? 2 : 1.5;
     ctx.stroke();
   }
 }
 
-// --- RGB to HSV conversion ---
-// Returns {h: 0-360, s: 0-100, v: 0-100}
+// Hit test line endpoints. Returns 'p0', 'p1', or null.
+function hitTestLineNodes(mx, my) {
+  if (!lineP0 || !lineP1) return null;
+  const s0 = imageToScreen(lineP0.x, lineP0.y);
+  const s1 = imageToScreen(lineP1.x, lineP1.y);
+  // Test p1 first so it wins if they overlap
+  if (Math.hypot(mx - s1.x, my - s1.y) <= LINE_NODE_HIT_R) return 'p1';
+  if (Math.hypot(mx - s0.x, my - s0.y) <= LINE_NODE_HIT_R) return 'p0';
+  return null;
+}
+
+let lineHoverNode = null; // 'p0' or 'p1' for hover highlight
+
+// --- HSV ---
 function rgbToHsv(r, g, b) {
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b);
@@ -416,14 +844,12 @@ function rgbToHsv(r, g, b) {
   return { h, s, v };
 }
 
-// --- Sample pixels along the line ---
 function sampleLine(p0, p1) {
   const dx = p1.x - p0.x;
   const dy = p1.y - p0.y;
   const dist = Math.sqrt(dx * dx + dy * dy);
   const steps = Math.max(1, Math.round(dist));
   const samples = [];
-
   for (let i = 0; i <= steps; i++) {
     const t = steps === 0 ? 0 : i / steps;
     const ix = p0.x + dx * t;
@@ -435,17 +861,11 @@ function sampleLine(p0, p1) {
     const g = imageData[idx + 1];
     const b = imageData[idx + 2];
     const hsv = rgbToHsv(r, g, b);
-    samples.push({
-      t, ix, iy,
-      r, g, b,
-      h: hsv.h, s: hsv.s, v: hsv.v
-    });
+    samples.push({ t, ix, iy, r, g, b, h: hsv.h, s: hsv.s, v: hsv.v });
   }
   return samples;
 }
 
-// --- Channel definitions ---
-// Each channel: key in sample, max value, color, checkbox element
 function getActiveChannels() {
   const all = [
     { key: 'r', max: 255, color: '#ff4444', label: 'R', cb: chR },
@@ -458,106 +878,75 @@ function getActiveChannels() {
   return all.filter(c => c.cb.checked);
 }
 
-// Compute the graph normal direction (shared by graph + color strip)
-function getLineGeometry(p0, p1) {
-  const dx = p1.x - p0.x;
-  const dy = p1.y - p0.y;
+// Line geometry uses screen-space positions via imageToScreen
+function getLineScreenGeometry(p0, p1) {
+  const s0 = imageToScreen(p0.x, p0.y);
+  const s1 = imageToScreen(p1.x, p1.y);
+  const dx = s1.x - s0.x;
+  const dy = s1.y - s0.y;
   const dist = Math.sqrt(dx * dx + dy * dy);
   const dirX = dx / dist;
   const dirY = dy / dist;
   let normX = -dirY;
   let normY = dirX;
-  if (normY * zoom > 0) {
-    normX = -normX;
-    normY = -normY;
-  }
-  return { dx, dy, dist, dirX, dirY, normX, normY };
+  if (normY > 0) { normX = -normX; normY = -normY; }
+  return { s0, s1, dx, dy, dist, dirX, dirY, normX, normY };
 }
 
-// --- Draw color strip on opposite side of the line from the graph ---
 function drawColorStrip(p0, p1) {
+  // Skip drawing during strobe off-phase
+  if (strobeActive && !strobeVisible) return;
+
   const samples = sampleLine(p0, p1);
   if (samples.length < 2) return;
+  const g = getLineScreenGeometry(p0, p1);
+  if (g.dist < 1) return;
 
-  const { dx, dy, dist, dirX, dirY, normX, normY } = getLineGeometry(p0, p1);
-  if (dist < 0.5) return;
+  const stripNX = -g.normX;
+  const stripNY = -g.normY;
 
-  const screenToImg = GRAPH_HEIGHT / zoom;
-  // Strip goes opposite the graph normal
-  const stripNX = -normX;
-  const stripNY = -normY;
-
-  // Draw each segment as a thin quad blending between two sample colors
   for (let i = 0; i < samples.length - 1; i++) {
-    const s0 = samples[i];
-    const s1 = samples[i + 1];
+    const sa = samples[i];
+    const sb = samples[i + 1];
+    const ax = g.s0.x + g.dx * sa.t;
+    const ay = g.s0.y + g.dy * sa.t;
+    const bx = g.s0.x + g.dx * sb.t;
+    const by = g.s0.y + g.dy * sb.t;
 
-    // Base points on the line
-    const b0x = p0.x + dx * s0.t;
-    const b0y = p0.y + dy * s0.t;
-    const b1x = p0.x + dx * s1.t;
-    const b1y = p0.y + dy * s1.t;
-
-    // Far edge points (offset by strip height)
-    const f0x = b0x + stripNX * screenToImg;
-    const f0y = b0y + stripNY * screenToImg;
-    const f1x = b1x + stripNX * screenToImg;
-    const f1y = b1y + stripNY * screenToImg;
-
-    // Screen coords
-    const sb0 = imageToScreen(b0x, b0y);
-    const sb1 = imageToScreen(b1x, b1y);
-    const sf0 = imageToScreen(f0x, f0y);
-    const sf1 = imageToScreen(f1x, f1y);
-
-    // Create a gradient along the line direction for this segment
-    const grad = ctx.createLinearGradient(sb0.x, sb0.y, sb1.x, sb1.y);
-    grad.addColorStop(0, `rgb(${s0.r},${s0.g},${s0.b})`);
-    grad.addColorStop(1, `rgb(${s1.r},${s1.g},${s1.b})`);
+    const grad = ctx.createLinearGradient(ax, ay, bx, by);
+    grad.addColorStop(0, `rgb(${sa.r},${sa.g},${sa.b})`);
+    grad.addColorStop(1, `rgb(${sb.r},${sb.g},${sb.b})`);
 
     ctx.beginPath();
-    ctx.moveTo(sb0.x, sb0.y);
-    ctx.lineTo(sb1.x, sb1.y);
-    ctx.lineTo(sf1.x, sf1.y);
-    ctx.lineTo(sf0.x, sf0.y);
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.lineTo(bx + stripNX * GRAPH_HEIGHT, by + stripNY * GRAPH_HEIGHT);
+    ctx.lineTo(ax + stripNX * GRAPH_HEIGHT, ay + stripNY * GRAPH_HEIGHT);
     ctx.closePath();
     ctx.fillStyle = grad;
     ctx.fill();
   }
 
-  // Border around the strip
-  const baseStart = imageToScreen(p0.x, p0.y);
-  const baseEnd = imageToScreen(p1.x, p1.y);
-  const farStart = imageToScreen(p0.x + stripNX * screenToImg, p0.y + stripNY * screenToImg);
-  const farEnd = imageToScreen(p1.x + stripNX * screenToImg, p1.y + stripNY * screenToImg);
-
+  // Border
   ctx.beginPath();
-  ctx.moveTo(baseStart.x, baseStart.y);
-  ctx.lineTo(baseEnd.x, baseEnd.y);
-  ctx.lineTo(farEnd.x, farEnd.y);
-  ctx.lineTo(farStart.x, farStart.y);
+  ctx.moveTo(g.s0.x, g.s0.y);
+  ctx.lineTo(g.s1.x, g.s1.y);
+  ctx.lineTo(g.s1.x + stripNX * GRAPH_HEIGHT, g.s1.y + stripNY * GRAPH_HEIGHT);
+  ctx.lineTo(g.s0.x + stripNX * GRAPH_HEIGHT, g.s0.y + stripNY * GRAPH_HEIGHT);
   ctx.closePath();
   ctx.strokeStyle = 'rgba(255,255,255,0.3)';
   ctx.lineWidth = 1;
   ctx.stroke();
 }
 
-// --- Draw channel graph perpendicular to the line ---
 function drawChannelGraph(p0, p1) {
   const active = getActiveChannels();
-
   const samples = sampleLine(p0, p1);
   if (samples.length < 2) return;
+  const g = getLineScreenGeometry(p0, p1);
+  if (g.dist < 1) return;
 
-  const { dx, dy, dist, dirX, dirY, normX, normY } = getLineGeometry(p0, p1);
-  if (dist < 0.5) return;
-
-  // All channels map their full range to GRAPH_HEIGHT screen pixels
-  const screenToImg = GRAPH_HEIGHT / zoom; // max offset in image coords
-
-  // Always draw color strip
   drawColorStrip(p0, p1);
-
   if (active.length === 0) return;
 
   // Semi-transparent background
@@ -565,75 +954,58 @@ function drawChannelGraph(p0, p1) {
   ctx.globalAlpha = 0.35;
   ctx.fillStyle = '#000';
   ctx.beginPath();
-  const baseStart = imageToScreen(p0.x, p0.y);
-  const baseEnd = imageToScreen(p1.x, p1.y);
-  const topStart = imageToScreen(p0.x + normX * screenToImg, p0.y + normY * screenToImg);
-  const topEnd = imageToScreen(p1.x + normX * screenToImg, p1.y + normY * screenToImg);
-  ctx.moveTo(baseStart.x, baseStart.y);
-  ctx.lineTo(baseEnd.x, baseEnd.y);
-  ctx.lineTo(topEnd.x, topEnd.y);
-  ctx.lineTo(topStart.x, topStart.y);
+  ctx.moveTo(g.s0.x, g.s0.y);
+  ctx.lineTo(g.s1.x, g.s1.y);
+  ctx.lineTo(g.s1.x + g.normX * GRAPH_HEIGHT, g.s1.y + g.normY * GRAPH_HEIGHT);
+  ctx.lineTo(g.s0.x + g.normX * GRAPH_HEIGHT, g.s0.y + g.normY * GRAPH_HEIGHT);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
 
   // Baseline
   ctx.beginPath();
-  ctx.moveTo(baseStart.x, baseStart.y);
-  ctx.lineTo(baseEnd.x, baseEnd.y);
+  ctx.moveTo(g.s0.x, g.s0.y);
+  ctx.lineTo(g.s1.x, g.s1.y);
   ctx.strokeStyle = 'rgba(255,255,255,0.4)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // Tick marks at 0%, 50%, 100% of graph height
-  const tickFractions = [0, 0.5, 1.0];
-  for (const frac of tickFractions) {
-    const offset = frac * screenToImg;
-    const tStart = imageToScreen(p0.x + normX * offset, p0.y + normY * offset);
-    const tEnd = imageToScreen(p1.x + normX * offset, p1.y + normY * offset);
+  // Tick marks
+  for (const frac of [0, 0.5, 1.0]) {
+    const ox = g.normX * GRAPH_HEIGHT * frac;
+    const oy = g.normY * GRAPH_HEIGHT * frac;
     ctx.beginPath();
-    ctx.moveTo(tStart.x, tStart.y);
-    ctx.lineTo(tEnd.x, tEnd.y);
+    ctx.moveTo(g.s0.x + ox, g.s0.y + oy);
+    ctx.lineTo(g.s1.x + ox, g.s1.y + oy);
     ctx.strokeStyle = 'rgba(255,255,255,0.15)';
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Show value labels for each active channel at the start side
     ctx.font = '10px monospace';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    const labelBaseX = tStart.x - dirX * zoom * 0.3 - 4;
-    const labelBaseY = tStart.y - dirY * zoom * 0.3;
-
-    // Stack labels for each active channel
+    const lbx = g.s0.x + ox - g.dirX * 4 - 4;
+    const lby = g.s0.y + oy - g.dirY * 4;
     for (let ci = 0; ci < active.length; ci++) {
       const ch = active[ci];
-      const val = Math.round(frac * ch.max);
       ctx.fillStyle = ch.color;
-      // Offset each channel label slightly so they don't overlap
-      const offsetY = (ci - (active.length - 1) / 2) * 11;
-      ctx.fillText(val.toString(), labelBaseX, labelBaseY + offsetY);
+      const offy = (ci - (active.length - 1) / 2) * 11;
+      ctx.fillText(Math.round(frac * ch.max).toString(), lbx, lby + offy);
     }
   }
 
-  // Draw each active channel as a curve
+  // Channel curves
   for (const ch of active) {
     ctx.beginPath();
     for (let i = 0; i < samples.length; i++) {
       const s = samples[i];
-      const val = s[ch.key];
-      // Normalize to 0..1
-      const norm = val / ch.max;
-      const offset = norm * screenToImg;
-      const baseX = p0.x + dx * s.t;
-      const baseY = p0.y + dy * s.t;
-      const gx = baseX + normX * offset;
-      const gy = baseY + normY * offset;
-      const sp = imageToScreen(gx, gy);
-      if (i === 0) ctx.moveTo(sp.x, sp.y);
-      else ctx.lineTo(sp.x, sp.y);
+      const norm = s[ch.key] / ch.max;
+      const px = g.s0.x + g.dx * s.t + g.normX * GRAPH_HEIGHT * norm;
+      const py = g.s0.y + g.dy * s.t + g.normY * GRAPH_HEIGHT * norm;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
     }
     ctx.strokeStyle = ch.color;
     ctx.lineWidth = 2.5;
@@ -641,57 +1013,112 @@ function drawChannelGraph(p0, p1) {
     ctx.stroke();
   }
 
-  // Legend near start
-  const legendBase = imageToScreen(
-    p0.x + normX * (screenToImg + 16 / zoom),
-    p0.y + normY * (screenToImg + 16 / zoom)
-  );
+  // Legend
+  const legendX = g.s0.x + g.normX * (GRAPH_HEIGHT + 16);
+  const legendY = g.s0.y + g.normY * (GRAPH_HEIGHT + 16);
   ctx.font = 'bold 12px monospace';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   for (let i = 0; i < active.length; i++) {
-    const lx = legendBase.x + i * 24;
-    const ly = legendBase.y;
+    const lx = legendX + i * 24;
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(lx - 2, ly - 8, 18, 16);
+    ctx.fillRect(lx - 2, legendY - 8, 18, 16);
     ctx.fillStyle = active[i].color;
-    ctx.fillText(active[i].label, lx, ly);
+    ctx.fillText(active[i].label, lx, legendY);
   }
+}
+
+// --- Gizmo hit testing ---
+// Returns { type: 'handle'|'shaft', axis: 'x'|'y' } or null
+function hitTestMoveGizmo(mx, my) {
+  const c = imgCenter();
+  const cx = c.sx, cy = c.sy;
+
+  // Check handle circles first (arrowhead endpoints) - highest priority
+  const xHandleDist = Math.hypot(mx - (cx + gizmoXEnd.x), my - (cy + gizmoXEnd.y));
+  if (xHandleDist <= GIZMO_HANDLE_R + 4) return { type: 'handle', axis: 'x' };
+
+  const yHandleDist = Math.hypot(mx - (cx + gizmoYEnd.x), my - (cy + gizmoYEnd.y));
+  if (yHandleDist <= GIZMO_HANDLE_R + 4) return { type: 'handle', axis: 'y' };
+
+  // Check shaft proximity (distance from point to line segment)
+  if (pointToSegmentDist(mx, my, cx, cy, cx + gizmoXEnd.x, cy + gizmoXEnd.y) <= GIZMO_SHAFT_HIT) {
+    return { type: 'shaft', axis: 'x' };
+  }
+  if (pointToSegmentDist(mx, my, cx, cy, cx + gizmoYEnd.x, cy + gizmoYEnd.y) <= GIZMO_SHAFT_HIT) {
+    return { type: 'shaft', axis: 'y' };
+  }
+  return null;
+}
+
+function pointToSegmentDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(px - ax, py - ay);
+  let t = ((px - ax) * dx + (py - ay) * dy) / lenSq;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
 // --- Zoom (scroll wheel) ---
 container.addEventListener('wheel', e => {
   if (!img) return;
   e.preventDefault();
-
   const rect = container.getBoundingClientRect();
   const mx = e.clientX - rect.left;
   const my = e.clientY - rect.top;
-
   const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
   const newZoom = Math.max(minZoom(), Math.min(maxZoom(), zoom * factor));
-
+  // Zoom toward cursor: adjust panX/panY so the image-space point under cursor stays put
+  // We need to account for rotation: find image point under cursor, then after zoom change,
+  // adjust pan so that point maps back to same screen position.
+  const imgPt = screenToImage(mx, my);
+  // After changing zoom, we want imageToScreen(imgPt) == (mx, my)
+  // imageToScreen depends on panX, panY, zoom, imgRotation
+  // The center changes with zoom: c.sx = panX + imgW*zoom/2
+  // Let's solve: we set new zoom, then adjust panX/panY
+  const oldCx = panX + imgW * zoom / 2;
+  const oldCy = panY + imgH * zoom / 2;
+  // Point in unrotated screen space relative to old center:
+  const cos_r = Math.cos(-imgRotation);
+  const sin_r = Math.sin(-imgRotation);
+  const dxr = mx - oldCx;
+  const dyr = my - oldCy;
+  const ux = dxr * cos_r - dyr * sin_r;
+  const uy = dxr * sin_r + dyr * cos_r;
+  // In unrotated space: ux = panX + imgPt.x * zoom - (panX + imgW*zoom/2)
+  //                        = imgPt.x * zoom - imgW*zoom/2
+  // With new zoom:  ux_new = imgPt.x * newZoom - imgW*newZoom/2
+  // We want the rotated result to equal (mx, my):
+  // newCx + (ux_new * cos + ...) = mx  => need to adjust panX so newCx is right
+  // Actually simplest: just do the standard zoom-toward-cursor on panX/panY
+  // and it works because rotation is around the center which moves with pan.
   panX = mx - (mx - panX) * (newZoom / zoom);
   panY = my - (my - panY) * (newZoom / zoom);
   zoom = newZoom;
-
   render();
 }, { passive: false });
 
-// --- Mouse interaction: pan or line placement ---
+// --- Mouse interaction ---
 container.addEventListener('mousedown', e => {
   if (!img) return;
-
   const rect = container.getBoundingClientRect();
   const mx = e.clientX - rect.left;
   const my = e.clientY - rect.top;
 
-  if (lineMode) {
+  // Check for line node dragging (works in any tool mode)
+  const hitNode = hitTestLineNodes(mx, my);
+  if (hitNode) {
+    lineDragNode = hitNode;
+    dragging = true;
+    render();
+    return;
+  }
+
+  if (tool === 'line') {
     const imgPt = screenToImage(mx, my);
-    // Clamp to image bounds
     imgPt.x = Math.max(0, Math.min(imgW, imgPt.x));
     imgPt.y = Math.max(0, Math.min(imgH, imgPt.y));
-
     if (!lineP0) {
       lineP0 = imgPt;
       lineP1 = null;
@@ -700,16 +1127,46 @@ container.addEventListener('mousedown', e => {
     } else if (!lineP1) {
       lineP1 = imgPt;
       linePreview = null;
-      // Auto-exit line mode
-      lineMode = false;
-      lineBtn.classList.remove('active');
-      container.style.cursor = 'grab';
-      render();
+      setTool('pan');
     }
     return;
   }
 
-  // Pan mode
+  if (tool === 'move') {
+    const hit = hitTestMoveGizmo(mx, my);
+    dragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    panStartX = panX;
+    panStartY = panY;
+
+    if (hit && hit.type === 'handle') {
+      // Dragging an arrowhead to reposition it
+      gizmoDragHandle = hit.axis;
+      gizmoDragAxis = null;
+    } else if (hit && hit.type === 'shaft') {
+      // Dragging along the arrow's custom axis
+      gizmoDragAxis = hit.axis;
+      gizmoDragHandle = null;
+    } else {
+      // Free move (no constraint)
+      gizmoDragAxis = null;
+      gizmoDragHandle = null;
+    }
+    container.classList.add('dragging');
+    render();
+    return;
+  }
+
+  if (tool === 'rotate') {
+    dragging = true;
+    const c = imgCenter();
+    rotStartAngle = Math.atan2(my - c.sy, mx - c.sx);
+    rotStartImg = imgRotation;
+    return;
+  }
+
+  // Pan mode (default)
   dragging = true;
   dragStartX = e.clientX;
   dragStartY = e.clientY;
@@ -720,13 +1177,32 @@ container.addEventListener('mousedown', e => {
 
 container.addEventListener('mousemove', e => {
   if (!img) return;
-
   const rect = container.getBoundingClientRect();
   const mx = e.clientX - rect.left;
   const my = e.clientY - rect.top;
 
-  // Live preview of line endpoint
-  if (lineMode && lineP0 && !lineP1) {
+  // Line node dragging (active in any tool mode)
+  if (lineDragNode && dragging) {
+    const imgPt = screenToImage(mx, my);
+    imgPt.x = Math.max(0, Math.min(imgW, imgPt.x));
+    imgPt.y = Math.max(0, Math.min(imgH, imgPt.y));
+    if (lineDragNode === 'p0') lineP0 = imgPt;
+    else lineP1 = imgPt;
+    render();
+    return;
+  }
+
+  // Line node hover detection (any tool mode, when not dragging)
+  if (!dragging && lineP0 && lineP1) {
+    const hover = hitTestLineNodes(mx, my);
+    if (hover !== lineHoverNode) {
+      lineHoverNode = hover;
+      container.style.cursor = hover ? 'pointer' : toolCursors[tool];
+      render();
+    }
+  }
+
+  if (tool === 'line' && lineP0 && !lineP1) {
     const imgPt = screenToImage(mx, my);
     imgPt.x = Math.max(0, Math.min(imgW, imgPt.x));
     imgPt.y = Math.max(0, Math.min(imgH, imgPt.y));
@@ -735,7 +1211,64 @@ container.addEventListener('mousemove', e => {
     return;
   }
 
-  if (dragging) {
+  if (tool === 'move' && dragging) {
+    const dmx = e.clientX - dragStartX;
+    const dmy = e.clientY - dragStartY;
+
+    if (gizmoDragHandle) {
+      // Repositioning arrowhead: update endpoint relative to image center
+      const c = imgCenter();
+      const newEnd = { x: mx - c.sx, y: my - c.sy };
+      if (gizmoDragHandle === 'x') gizmoXEnd = newEnd;
+      else gizmoYEnd = newEnd;
+      render();
+      return;
+    }
+
+    if (gizmoDragAxis) {
+      // Constrained translation along custom arrow direction
+      const dir = gizmoDragAxis === 'x' ? gizmoXEnd : gizmoYEnd;
+      const len = Math.sqrt(dir.x * dir.x + dir.y * dir.y);
+      if (len < 1) return;
+      const ux = dir.x / len;
+      const uy = dir.y / len;
+      // Project mouse delta onto arrow direction
+      const proj = dmx * ux + dmy * uy;
+      panX = panStartX + ux * proj;
+      panY = panStartY + uy * proj;
+      render();
+      return;
+    }
+
+    // Free move
+    panX = panStartX + dmx;
+    panY = panStartY + dmy;
+    render();
+    return;
+  }
+
+  if (tool === 'rotate' && dragging) {
+    const c = imgCenter();
+    const angle = Math.atan2(my - c.sy, mx - c.sx);
+    imgRotation = rotStartImg + (angle - rotStartAngle);
+    render();
+    return;
+  }
+
+  if (tool === 'move' && !dragging) {
+    // Update gizmo hover highlight
+    const hit = hitTestMoveGizmo(mx, my);
+    const newAxis = hit ? hit.axis : null;
+    const newHandle = (hit && hit.type === 'handle') ? hit.axis : null;
+    if (newAxis !== gizmoDragAxis || newHandle !== gizmoDragHandle) {
+      gizmoDragAxis = (hit && hit.type === 'shaft') ? hit.axis : null;
+      gizmoDragHandle = newHandle;
+      render();
+    }
+    return;
+  }
+
+  if (dragging && (tool === 'pan')) {
     panX = panStartX + (e.clientX - dragStartX);
     panY = panStartY + (e.clientY - dragStartY);
     render();
@@ -744,26 +1277,45 @@ container.addEventListener('mousemove', e => {
 
 window.addEventListener('mouseup', () => {
   dragging = false;
+  gizmoDragHandle = null;
+  lineDragNode = null;
   container.classList.remove('dragging');
 });
 
 // --- Resize ---
 window.addEventListener('resize', () => { if (img) render(); });
 
-// Escape to cancel line placement
+// --- Keyboard shortcuts ---
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && lineMode) {
-    lineMode = false;
-    lineBtn.classList.remove('active');
-    lineP0 = null;
-    lineP1 = null;
-    linePreview = null;
-    container.style.cursor = 'grab';
-    render();
+  // Don't trigger shortcuts when typing in inputs
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+  switch (e.key.toLowerCase()) {
+    case 'h':
+      setTool('pan');
+      break;
+    case 'v':
+      setTool('move');
+      break;
+    case 'r':
+      setTool('rotate');
+      break;
+    case 'l':
+      setTool('line');
+      break;
+    case 'escape':
+      if (tool === 'line') {
+        lineP0 = null;
+        lineP1 = null;
+        linePreview = null;
+      }
+      setTool('pan');
+      break;
   }
 });
 
-// Initial state
+// --- Initial state ---
+setTool('pan');
 canvas.width = container.clientWidth;
 canvas.height = container.clientHeight;
 ctx.fillStyle = '#1a1a1a';
